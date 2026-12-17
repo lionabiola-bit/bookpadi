@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f6">
+  <meta name="description" content="BookPadi — Send a receipt. Know your profit.">
+  <title>BookPadi — Send a receipt. Know your profit.</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/app-icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="BookPadi home">
+      <img src="assets/logo.svg" alt="" width="148" height="36">
+    </a>
+    <span class="header-note">A simpler way to keep your books</span>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">BOOKKEEPING, MADE PRACTICAL</p>
+      <h1 id="page-title">Send a receipt.<br><span>Know your profit.</span></h1>
+      <p class="intro-copy">A simple bookkeeping helper for the everyday business. Send a sale or expense, check what BookPadi understood, then confirm it.</p>
+    </section>
+
+    <section class="workspace" aria-label="BookPadi interactive prototype">
+      <section class="phone panel" aria-labelledby="chat-heading">
+        <div class="chat-top">
+          <div class="avatar" aria-hidden="true">B</div>
+          <div class="chat-identity">
+            <h2 id="chat-heading">BookPadi</h2>
+            <p><span class="status-dot"></span> Your bookkeeping helper</p>
+          </div>
+          <span class="chat-menu-label">DEMO</span>
+        </div>
+
+        <div class="chat-scroll" id="chatScroll">
+          <div class="date-chip">WEDNESDAY, 17 DECEMBER</div>
+          <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation with BookPadi">
+            <article class="message message-bot">
+              <div class="bubble">Hello. Send a receipt, transfer alert or a message about your sales and expenses. I’ll show you what I understood before anything is added to your book.</div>
+              <time class="message-time">9:04 AM</time>
+            </article>
+          </div>
+        </div>
+
+        <div class="sample-area" aria-label="Try a sample">
+          <p class="sample-label">TRY A SAMPLE</p>
+          <div class="sample-actions">
+            <button class="sample-button" type="button" data-sample="fuel">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 17V3.5h8V17M3 17h11M6.5 6.5h3M12 6l2 2v5a1.5 1.5 0 0 0 3 0V8l-2-2"/></svg>
+              Fuel receipt
+            </button>
+            <button class="sample-button" type="button" data-sample="transfer">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M3 8h14M6 12h3"/></svg>
+              Transfer alert
+            </button>
+            <button class="sample-button" type="button" data-sample="voice">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7 17.5h6"/></svg>
+              Pidgin voice note
+            </button>
+          </div>
+        </div>
+
+        <div class="chat-tools">
+          <button class="icon-button attach-button" id="attachButton" type="button" aria-label="Upload an invoice or receipt" title="Upload an invoice or receipt">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 12.5 6.2-6.2a3.2 3.2 0 0 1 4.5 4.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l8.2-8.2"/></svg>
+          </button>
+          <input id="photoInput" class="visually-hidden" type="file" accept="image/*,.pdf,application/pdf">
+          <form class="message-form" id="messageForm">
+            <label class="visually-hidden" for="messageInput">Type a sale or expense</label>
+            <input id="messageInput" name="message" type="text" maxlength="240" autocomplete="off" placeholder="Type a sale or expense…" required>
+            <button class="send-button" type="submit" aria-label="Send message">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"/></svg>
+            </button>
+          </form>
+        </div>
+        <div class="chat-footnote">Upload a JPG, PNG or PDF. Check every extracted detail before confirming.</div>
+      </section>
+
+      <section class="ledger panel" aria-labelledby="ledger-heading">
+        <div class="ledger-header">
+          <div>
+            <p class="eyebrow">CASH BOOK</p>
+            <h2 id="ledger-heading">Your week</h2>
+          </div>
+          <span class="week-badge" id="weekLabel">SAMPLE WEEK</span>
+        </div>
+
+        <div class="summary-grid" aria-label="Weekly totals">
+          <div class="summary-item">
+            <span class="summary-label">Sales</span>
+            <strong id="totalSales">₦73,500</strong>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Expenses</span>
+            <strong id="totalExpenses">₦45,500</strong>
+          </div>
+          <div class="summary-item summary-profit">
+            <span class="summary-label">Profit</span>
+            <strong id="totalProfit">₦28,000</strong>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Owed to you</span>
+            <strong id="totalOwed">₦8,000</strong>
+          </div>
+        </div>
+
+        <div class="ledger-toolbar">
+          <h3>Transactions</h3>
+          <span id="entryCount">7 entries</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Day</th><th scope="col">Entry</th><th scope="col">Type</th><th scope="col" class="amount-heading">Amount</th></tr></thead>
+            <tbody id="ledgerBody">
+              <tr><td>Mon 14</td><td>Fabric sales</td><td><span class="type-tag sale">Sale</span></td><td class="amount">₦24,000</td></tr>
+              <tr><td>Mon 14</td><td>Transport to market</td><td><span class="type-tag expense">Expense</span></td><td class="amount">₦3,500</td></tr>
+              <tr><td>Tue 15</td><td>Fabric sales</td><td><span class="type-tag sale">Sale</span></td><td class="amount">₦31,500</td></tr>
+              <tr><td>Tue 15</td><td>Stock, 4 bales</td><td><span class="type-tag expense">Expense</span></td><td class="amount">₦40,000</td></tr>
+              <tr><td>Wed 16</td><td>Fabric sales</td><td><span class="type-tag sale">Sale</span></td><td class="amount">₦18,000</td></tr>
+              <tr><td>Wed 16</td><td>Market levy</td><td><span class="type-tag expense">Expense</span></td><td class="amount">₦2,000</td></tr>
+              <tr><td>Wed 16</td><td>Mrs Okoro, on credit</td><td><span class="type-tag owed">Owed</span></td><td class="amount">₦8,000</td></tr>
+            </tbody>
+          </table>
+          <p class="empty-ledger" id="emptyLedger" hidden>No transactions yet. Confirm an entry in the chat to add it here.</p>
+        </div>
+
+        <div class="ledger-bottom">
+          <p>Profit = Sales − Expenses. Owed is not counted in sales or profit.</p>
+          <div class="ledger-actions">
+            <button class="text-button" id="myWeekButton" type="button">My week <span aria-hidden="true">↗</span></button>
+            <button class="text-button muted-button" id="resetButton" type="button">Reset demo</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="below-grid">
+      <section class="how-section" aria-labelledby="how-heading">
+        <p class="eyebrow">STRAIGHTFORWARD BY DESIGN</p>
+        <h2 id="how-heading">How it works</h2>
+        <div class="steps">
+          <article class="step"><span class="step-number">01</span><h3>Send it</h3><p>Share a receipt, transfer alert or type what happened in your business.</p></article>
+          <article class="step"><span class="step-number">02</span><h3>Check it</h3><p>BookPadi shows the amount, type and details it understood. You review it.</p></article>
+          <article class="step"><span class="step-number">03</span><h3>Confirm it</h3><p>Approve the entry and it appears in your weekly cash book.</p></article>
+        </div>
+      </section>
+      <aside class="principles" aria-labelledby="principles-heading">
+        <p class="eyebrow">BUILT WITH CLEAR RULES</p>
+        <h2 id="principles-heading">What BookPadi won’t do</h2>
+        <ul>
+          <li>Log a transaction without your approval.</li>
+          <li>Count money owed as money received.</li>
+          <li>Guess when an amount or transaction type is unclear.</li>
+        </ul>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="footer-brand" href="#"><img src="assets/logo.svg" alt="BookPadi" width="112" height="28"></a>
+    <p>Simple books for the business you’re building.</p>
+    <span>INTERACTIVE PROTOTYPE · 2026</span>
+  </footer>
+
+  <div class="sr-status" id="statusMessage" role="status" aria-live="polite"></div>
+</body>
+</html>

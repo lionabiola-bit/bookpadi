@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 72" role="img" aria-labelledby="title">
+  <title id="title">BookPadi</title>
+  <g fill="none" stroke="#176B4B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 15.5c0-3 2.5-5.5 5.5-5.5H31c3 0 5.5 2.5 5.5 5.5v40c0 2.2-2.2 3.5-4.1 2.4-3.2-1.8-6.2-2.7-9.1-2.7s-5.9.9-9.1 2.7C12.2 59 10 57.7 10 55.5V15.5Z"/>
+    <path d="M36.5 15.5c0-3 2.5-5.5 5.5-5.5h17.5c3 0 5.5 2.5 5.5 5.5v40c0 2.2-2.2 3.5-4.1 2.4-3.2-1.8-6.2-2.7-9.1-2.7s-5.9.9-9.1 2.7c-1.9 1.1-4.1-.2-4.1-2.4V15.5Z"/>
+    <path d="M20 25h8M20 34h8M47 25h8M47 34h8"/>
+  </g>
+  <text x="78" y="48" fill="#17221C" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="-1.8">BookPadi</text>
+  <circle cx="274" cy="43" r="3.5" fill="#176B4B"/>
+</svg>
