@@ -330,9 +330,13 @@
   }
 
   function parseDocumentDate(text) {
-    const match = text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/i);
+    const longMatch = text.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/i);
+    const shortMatch = text.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,)?\s+(20\d{2})\b/i);
+    const match = longMatch || shortMatch;
     if (!match) return { date: today(), day: null };
-    const date = new Date(`${match[1]} ${match[2]} ${match[3]} 12:00:00`);
+    const date = longMatch
+      ? new Date(`${longMatch[1]} ${longMatch[2]} ${longMatch[3]} 12:00:00`)
+      : new Date(`${shortMatch[1]} ${shortMatch[2]} ${shortMatch[3]} 12:00:00`);
     if (Number.isNaN(date.getTime())) return { date: today(), day: null };
     return {
       date: new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date),
@@ -345,6 +349,7 @@
     const clean = lines.join(" ").replace(/\s+/g, " ").trim();
     const lower = clean.toLowerCase();
     const invoiceLike = /\binvoice\b/i.test(clean) || /\bgrand\s*total\b/i.test(clean);
+    const receiptLike = /\b(transaction\s*receipt|receipt|successful|transaction\s*no|token|units\s*purchased|units\s*amount)\b/i.test(clean);
 
     const totalLine = lines.find(line => /grand\s*total|invoice\s*total|total\s*amount/i.test(line));
     const dueLine = lines.find(line => /\bdue\b|balance\s*outstanding|outstanding\s*balance/i.test(line));
@@ -367,14 +372,24 @@
       const amountLine = lines.find(line => /total/i.test(line));
       invoiceTotal = amountLine ? readMoneyFromLine(amountLine)?.value : null;
     }
+    if (!invoiceTotal && receiptLike) {
+      // Transaction receipts (e.g. bill payments) often show the amount on its own line near the top.
+      const moneyLines = lines.map((line, index) => ({ line, index, money: readMoneyFromLine(line) })).filter(item => item.money);
+      const preferred = moneyLines.find(item => item.index < 10 && !/units?\s*amount|debt\s*amount|amount\s*paid|total\s*paid/i.test(item.line))
+        || moneyLines.find(item => !/units?\s*amount|debt\s*amount/i.test(item.line));
+      invoiceTotal = preferred ? preferred.money.value : null;
+    }
     if (!invoiceTotal) return { error: "amount" };
 
-    const expenseHint = /\b(purchase|purchased|supplier|vendor|goods bought|amount paid|paid to|payment to|cashier|tax invoice)\b/i.test(lower);
-    const saleHint = /\b(sales invoice|sold to|customer|amount received|payment received|bill to|invoice to|thank you for your patronage)\b/i.test(lower);
-    if (expenseHint && !saleHint) return { error: "type", amount: invoiceTotal };
-    if (!expenseHint && !saleHint && !invoiceLike) return { error: "type", amount: invoiceTotal };
+    const expenseHint = /\b(purchase|purchased|supplier|vendor|goods bought|amount paid|paid to|payment to|cashier|tax invoice|transaction\s*receipt|bill\s*payment|electricity|token|meter\s*number|airtime|data\s*bundle|debit\s*alert|successful|units?\s*purchased)\b/i.test(lower);
+    const saleHint = /\b(sales invoice|sold to|amount received|payment received|money received|bill to|invoice to|thank you for your patronage|transfer received|credit alert|received from)\b/i.test(lower);
+    const likelyExpenseReceipt = receiptLike && !/\b(sales invoice|sold to|amount received|payment received|transfer received|credit alert)\b/i.test(lower);
+    if (expenseHint && !saleHint) { /* clear expense */ }
+    else if (!expenseHint && !saleHint && !invoiceLike) return { error: "type", amount: invoiceTotal };
+    else if (expenseHint && saleHint && likelyExpenseReceipt) { /* prefer expense for bill/transaction receipts */ }
+    else if (expenseHint && saleHint && !invoiceLike) return { error: "type", amount: invoiceTotal };
 
-    const type = expenseHint && !saleHint ? "Expense" : "Sale";
+    const type = (likelyExpenseReceipt || (expenseHint && !saleHint)) ? "Expense" : "Sale";
     const invoiceToIndex = lines.findIndex(line => /invoice\s*to/i.test(line));
     let person = "Customer";
     if (invoiceToIndex >= 0) {
@@ -383,6 +398,12 @@
       const candidate = sameLine.length > 2 ? sameLine : nextLine;
       if (candidate && !/^\+?[\d\s()-]{8,}$/.test(candidate) && !/^(date|description|qty|quantity|total|grand total|due|payment method)$/i.test(candidate)) {
         person = candidate.replace(/\s+/g, " ").slice(0, 64);
+      }
+    }
+    if (person === "Customer") {
+      const providerIndex = lines.findIndex(line => /^provider$/i.test(line));
+      if (providerIndex > 0 && !/^(transaction receipt|successful)$/i.test(lines[providerIndex - 1])) {
+        person = lines[providerIndex - 1].replace(/\s+/g, " ").slice(0, 64);
       }
     }
 
@@ -396,18 +417,25 @@
       if (/^(you pages|pages|page)$/i.test(continuation)) note += " " + continuation;
       note = note.replace(/\s+/g, " ").trim();
     }
+    if (receiptLike && !detailLine) {
+      const providerIndex = lines.findIndex(line => /^provider$/i.test(line));
+      const provider = providerIndex > 0 ? lines[providerIndex - 1] : "";
+      if (provider) note = `${provider} bill payment`;
+    }
     note = note.slice(0, 100);
 
     let category = type === "Sale" ? "Services" : "Other";
-    if (/fuel|diesel|petrol|power/i.test(clean)) category = "Fuel and power";
+    if (/fuel|diesel|petrol|power|electricity|token|meter/i.test(clean)) category = "Fuel and power";
     else if (/transport|delivery/i.test(clean)) category = "Transport";
     else if (/food|meal|restaurant/i.test(clean)) category = "Food";
     else if (/rent/i.test(clean)) category = "Rent";
+    else if (/airtime|data|internet/i.test(clean)) category = "Utilities";
     else if (/rice|fabric|stock|goods|product/i.test(clean)) category = "Stock";
 
     const documentDate = parseDocumentDate(clean);
     const invoiceNumber = (clean.match(/invoice\s*number\s*([A-Z0-9-]+)/i) || [])[1];
-    const reference = invoiceNumber ? `Invoice ${invoiceNumber}` : "Uploaded invoice";
+    const transactionNumber = (clean.match(/transaction\s*(?:no\.?|number)\s*([A-Z0-9-]+)/i) || [])[1];
+    const reference = invoiceNumber ? `Invoice ${invoiceNumber}` : transactionNumber ? `Transaction ${transactionNumber}` : "Uploaded document";
     const records = [];
 
     if (type === "Sale" && dueLine && due !== null && due > 0 && due <= invoiceTotal) {
@@ -467,12 +495,24 @@
 
   async function readImage(file) {
     if (!window.Tesseract) throw new Error("The receipt reader could not load. Please refresh while connected to the internet and try again.");
-    const worker = await Tesseract.createWorker("eng");
+    let worker;
     try {
+      worker = await Tesseract.createWorker("eng");
       const result = await worker.recognize(file);
       return result.data.text;
+    } catch (error) {
+      // Fallback for environments where worker creation/options fail.
+      try {
+        const result = await Tesseract.recognize(file, "eng");
+        return result && result.data ? result.data.text : "";
+      } catch (_) {
+        const detail = error && error.message ? ` (${error.message})` : "";
+        throw new Error(`I couldn't read the image text${detail}. Please refresh while connected to the internet and try a clearer PNG/JPG, or upload the PDF version.`);
+      }
     } finally {
-      await worker.terminate();
+      if (worker) {
+        try { await worker.terminate(); } catch (_) { /* ignore */ }
+      }
     }
   }
 
