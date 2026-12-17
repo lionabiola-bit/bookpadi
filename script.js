@@ -435,15 +435,22 @@
   async function readPdf(file) {
     if (!window.pdfjsLib) throw new Error("PDF reader did not load. Please refresh while connected to the internet, or upload a JPG/PNG photo.");
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const data = await file.arrayBuffer();
+    let pdf;
+    try {
+      pdf = await pdfjsLib.getDocument({ data: data.slice(0) }).promise;
+    } catch (workerError) {
+      // Fallback for environments where the PDF worker fails to load.
+      pdf = await pdfjsLib.getDocument({ data, disableWorker: true }).promise;
+    }
     let extracted = "";
     const pagesToRead = Math.min(pdf.numPages, 5);
     for (let pageNumber = 1; pageNumber <= pagesToRead; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      const pageText = content.items.map(item => item.str).join(" ");
+      const pageText = content.items.map(item => item.str + (item.hasEOL ? "\n" : " ")).join("").trim();
       extracted += `\n${pageText}`;
-      if (pageText.trim().length < 30) {
+      if (pageText.replace(/\s+/g, " ").trim().length < 30) {
         if (!window.Tesseract) throw new Error("This PDF is scanned. Please refresh while connected to the internet so the document reader can load.");
         const viewport = page.getViewport({ scale: 1.7 });
         const canvas = document.createElement("canvas");
